@@ -5,10 +5,11 @@ Keeps the settings of every non-archived repository owned by `Crocmagnon` aligne
 
 ## How it works
 
-- **Check drift** runs on each push to `main` and on demand. It runs `sync.py --dry-run`, which
-  prints every difference as `repo: key current → wanted` and fails when there is one.
-- **Apply settings** runs every Monday and on demand (Actions tab → Run workflow), and fixes the
-  drift with `sync.py --yes`. It fails, and GitHub mails it, only when a change cannot be applied.
+- **Apply settings** runs on each push to `main`, every Monday and on demand (Actions tab → Run
+  workflow), and fixes the drift with `sync.py --yes`. It fails, and GitHub mails it, only when a
+  change cannot be applied.
+- **Check drift** runs on demand, on any branch. It runs `sync.py --dry-run`, which prints every
+  difference as `repo: key current → wanted` and fails when there is one.
 
 Both workflows use the `SETTINGS_TOKEN` secret: a fine-grained token on all `Crocmagnon`
 repositories with *Administration: Read and write*. Renew it when it expires.
@@ -27,9 +28,10 @@ Each top-level key of `settings.json` is a path under `/repos/{owner}/{repo}` of
 
 Then:
 
-1. Add the setting to `settings.json`.
-2. Push to `main`. Check drift runs and lists every repository it would change.
-3. Read the plan, then run **Apply settings**.
+1. Add the setting to `settings.json`, on a branch.
+2. Run **Check drift** on that branch, or `sync.py --dry-run` locally, and read the plan: it lists
+   every repository it would change.
+3. Merge into `main`: **Apply settings** runs and applies it.
 
 The `SETTINGS_TOKEN` must carry the permission each endpoint asks for; all current ones need
 *Administration*.
@@ -46,6 +48,24 @@ private repositories cannot use on GitHub Free, which the API ignores without er
 Not used: Renovate is enabled per repository instead, on purpose. Dependabot alerts are disabled
 (`vulnerability-alerts`) to avoid notifications, and security updates are left off.
 
+## Required CI
+
+GitHub has no "all checks must pass" option: a ruleset names each check, and a check that never runs
+blocks every merge. So each repository lists its own under `"overrides"`:
+
+```json
+"Crocmagnon/some-repo": {"required_checks": ["test", "lint"]}
+```
+
+The names are those shown on a pull request, matrix values included (`test (stable, ubuntu-latest)`).
+Only list checks from GitHub Actions that run on every pull request, without `paths` filter.
+
+`sync.py` takes the first ruleset that already requires checks and keeps its name and its other
+rules, but resets everything else: target (the default branch), enforcement, bypass, required checks.
+Without one, it creates `main: CI required`. Administrators can always bypass it (`gh pr merge --admin`, or a direct
+push). A repository without `required_checks` is not looked at: removing the key does not remove the
+ruleset, delete it on GitHub.
+
 ## Per-repository overrides
 
 Every setting applies to every non-archived owned repository, forks included, unless
@@ -61,7 +81,7 @@ merged into the common settings, key by key:
 ```
 
 An overridden value is enforced like any other: if it changes on GitHub, Check drift reports it.
-There is no way to leave a setting unmanaged for one repository.
+There is no way to leave a common setting unmanaged for one repository.
 
 ## Run locally
 

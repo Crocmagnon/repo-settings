@@ -23,5 +23,16 @@
   "private-vulnerability-reporting": true,
   "vulnerability-alerts": false,
   "immutable-releases": true,
-  "overrides": {}
+  "overrides": {
+    "Crocmagnon/arangolint": {"required_checks": ["check", "test (oldstable, macos-latest)", "test (oldstable, ubuntu-latest)", "test (oldstable, windows-latest)", "test (stable, macos-latest)", "test (stable, ubuntu-latest)", "test (stable, windows-latest)"]},
+    "Crocmagnon/configstore-refer": {"required_checks": ["Test oldstable", "Test stable"]},
+    "Crocmagnon/data_grand_lyon_ha": {"required_checks": ["test"]},
+    "Crocmagnon/fatcontext": {"required_checks": ["check", "test (oldstable, macos-latest)", "test (oldstable, ubuntu-latest)", "test (oldstable, windows-latest)", "test (stable, macos-latest)", "test (stable, ubuntu-latest)", "test (stable, windows-latest)"]},
+    "Crocmagnon/free-mobile-sms-mcp": {"required_checks": ["check", "test (oldstable, macos-latest)", "test (oldstable, ubuntu-latest)", "test (oldstable, windows-latest)", "test (stable, macos-latest)", "test (stable, ubuntu-latest)", "test (stable, windows-latest)"]},
+    "Crocmagnon/miniflux-download-koreader": {"required_checks": ["release"]},
+    "Crocmagnon/nixos-config": {"required_checks": ["build"]},
+    "Crocmagnon/reader-hub": {"required_checks": ["nix", "test"]},
+    "Crocmagnon/reader-kobo": {"required_checks": ["cargo-test"]},
+    "Crocmagnon/reader-xteink": {"required_checks": ["Test Status"]}
+  }
 }
