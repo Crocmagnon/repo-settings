@@ -137,7 +137,7 @@ def flat(d, prefix=""):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="show the plan, exit 1 on drift")
+    parser.add_argument("--dry-run", action="store_true", help="show the plan, exit 3 on drift")
     parser.add_argument("--yes", action="store_true", help="apply without asking")
     args = parser.parse_args()
 
@@ -186,7 +186,7 @@ def main():
         print("No drift.")
         return
     if args.dry_run:
-        sys.exit(1)
+        sys.exit(3)
     if not args.yes and input(f"Apply to {len(plan)} repos? [y/N] ").lower() != "y":
         sys.exit("Aborted.")
     for name, calls in plan.items():

@@ -8,8 +8,9 @@ Keeps the settings of every non-archived repository owned by `Crocmagnon` aligne
 - **Apply settings** runs on each push to `main`, every Monday and on demand (Actions tab → Run
   workflow), and fixes the drift with `sync.py --yes`. It fails, and GitHub mails it, only when a
   change cannot be applied.
-- **Check drift** runs on demand, on any branch. It runs `sync.py --dry-run`, which prints every
-  difference as `repo: key current → wanted` and fails when there is one.
+- **Check drift** runs on each pull request, and on demand on any branch. It runs
+  `sync.py --dry-run`, which prints every difference as `repo: key current → wanted`. On a pull
+  request that is the plan to read before merging; on demand, any difference makes the run fail.
 
 Both workflows use the `SETTINGS_TOKEN` secret: a fine-grained token on all `Crocmagnon`
 repositories with *Administration: Read and write*. Renew it when it expires.
@@ -29,8 +30,8 @@ Each top-level key of `settings.json` is a path under `/repos/{owner}/{repo}` of
 Then:
 
 1. Add the setting to `settings.json`, on a branch.
-2. Run **Check drift** on that branch, or `sync.py --dry-run` locally, and read the plan: it lists
-   every repository it would change.
+2. Open a pull request and read the plan in the log of **Check drift**: it lists every repository
+   the merge would change.
 3. Merge into `main`: **Apply settings** runs and applies it.
 
 The `SETTINGS_TOKEN` must carry the permission each endpoint asks for; all current ones need
@@ -80,7 +81,7 @@ merged into the common settings, key by key:
 }
 ```
 
-An overridden value is enforced like any other: if it changes on GitHub, Check drift reports it.
+An overridden value is enforced like any other: if it changes on GitHub, Apply settings puts it back.
 There is no way to leave a common setting unmanaged for one repository.
 
 ## Run locally

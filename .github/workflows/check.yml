@@ -1,6 +1,7 @@
 name: Check drift
 
 on:
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -9,6 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 test_sync.py
-      - run: python3 sync.py --dry-run
+      # On a pull request, drift is the plan to review, not a failure.
+      - run: python3 sync.py --dry-run || [ "$GITHUB_EVENT_NAME $?" = "pull_request 3" ]
         env:
           GITHUB_TOKEN: ${{ secrets.SETTINGS_TOKEN }}
