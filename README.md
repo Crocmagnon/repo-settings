@@ -46,6 +46,23 @@ private repositories cannot use on GitHub Free, which the API ignores without er
 Not used: Renovate is enabled per repository instead, on purpose. Dependabot alerts are disabled
 (`vulnerability-alerts`) to avoid notifications, and security updates are left off.
 
+## Required CI
+
+GitHub has no "all checks must pass" option: a ruleset names each check, and a check that never runs
+blocks every merge. So each repository lists its own under `"overrides"`:
+
+```json
+"Crocmagnon/some-repo": {"required_checks": ["test", "lint"]}
+```
+
+The names are those shown on a pull request, matrix values included (`test (stable, ubuntu-latest)`).
+Only list checks from GitHub Actions that run on every pull request, without `paths` filter.
+
+`sync.py` updates the ruleset that already requires checks, keeping its name and its other rules, or
+creates `main: CI required`. Administrators can always bypass it (`gh pr merge --admin`, or a direct
+push). A repository without `required_checks` is not looked at: removing the key does not remove the
+ruleset, delete it on GitHub.
+
 ## Per-repository overrides
 
 Every setting applies to every non-archived owned repository, forks included, unless
@@ -61,7 +78,7 @@ merged into the common settings, key by key:
 ```
 
 An overridden value is enforced like any other: if it changes on GitHub, Check drift reports it.
-There is no way to leave a setting unmanaged for one repository.
+There is no way to leave a common setting unmanaged for one repository.
 
 ## Run locally
 

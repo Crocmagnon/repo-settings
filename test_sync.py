@@ -1,4 +1,4 @@
-from sync import diff, flat, merge
+from sync import comparable, contexts, diff, flat, merge, wanted_ruleset
 
 
 def test_diff():
@@ -29,9 +29,37 @@ def test_merge():
     assert base["wf"] == {"x": "read", "y": False}
 
 
+def test_wanted_ruleset_new():
+    ruleset = wanted_ruleset(None, ["test", "nix"])
+    assert contexts(ruleset["rules"]) == ["nix", "test"]
+    assert ruleset["bypass_actors"] == [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]
+
+
+def test_wanted_ruleset_keeps_name_and_other_rules():
+    found = {**wanted_ruleset(None, ["old"]), "id": 1, "name": "mine"}
+    found["rules"] = [{"type": "deletion"}, *found["rules"]]
+    ruleset = wanted_ruleset(found, ["new"])
+    assert ruleset["name"] == "mine"
+    assert {"type": "deletion"} in ruleset["rules"]
+    assert contexts(ruleset["rules"]) == ["new"]
+
+
+def test_comparable():
+    want = wanted_ruleset(None, ["a", "b"])
+    from_api = {**want, "id": 1, "rules": wanted_ruleset(None, ["a", "b"])["rules"]}
+    from_api["rules"][0]["parameters"]["required_status_checks"].reverse()
+    assert comparable(from_api) == comparable(want)
+    assert comparable({**want, "enforcement": "disabled"}) != comparable(want)
+    assert comparable({**want, "bypass_actors": []}) != comparable(want)
+    assert comparable(wanted_ruleset(None, ["a"])) != comparable(want)
+
+
 if __name__ == "__main__":
     test_diff()
     test_diff_nested()
     test_flat()
     test_merge()
+    test_wanted_ruleset_new()
+    test_wanted_ruleset_keeps_name_and_other_rules()
+    test_comparable()
     print("ok")

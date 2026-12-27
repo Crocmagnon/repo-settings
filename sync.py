@@ -13,6 +13,8 @@ from pathlib import Path
 API = "https://api.github.com"
 # Unavailable on private repos with GitHub Free: the API silently ignores them there.
 PUBLIC_ONLY = {"allow_auto_merge"}
+GITHUB_ACTIONS_APP = 15368
+ADMIN_ROLE = 5
 
 
 def request(method, url, token, body=None, missing=False):
@@ -65,6 +67,66 @@ def merge(base, extra):
     return out
 
 
+def contexts(rules):
+    return sorted(
+        c["context"]
+        for r in rules
+        if r["type"] == "required_status_checks"
+        for c in r["parameters"]["required_status_checks"]
+    )
+
+
+def wanted_ruleset(found, checks):
+    """Return the ruleset requiring checks, keeping the name and the other rules of the one found."""
+    rules = [r for r in found["rules"] if r["type"] != "required_status_checks"] if found else []
+    rules.append({
+        "type": "required_status_checks",
+        "parameters": {
+            "strict_required_status_checks_policy": False,
+            "do_not_enforce_on_create": False,
+            "required_status_checks": [
+                {"context": c, "integration_id": GITHUB_ACTIONS_APP} for c in sorted(checks)
+            ],
+        },
+    })
+    return {
+        "name": found["name"] if found else "main: CI required",
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        "bypass_actors": [
+            {"actor_id": ADMIN_ROLE, "actor_type": "RepositoryRole", "bypass_mode": "always"}
+        ],
+        "rules": rules,
+    }
+
+
+def comparable(ruleset):
+    """Drop what GitHub adds or reorders, so that equal rulesets compare equal."""
+    out = {k: ruleset.get(k) for k in ("target", "enforcement", "conditions", "bypass_actors")}
+    for r in ruleset["rules"]:
+        params = dict(r.get("parameters", {}))
+        if "required_status_checks" in params:
+            params["required_status_checks"] = sorted(
+                params["required_status_checks"], key=lambda c: c["context"]
+            )
+        out[r["type"]] = params
+    return out
+
+
+def required_checks_call(url, token, checks):
+    """Return the call that makes checks required on the default branch, None without drift."""
+    page, _ = request("GET", f"{url}/rulesets?includes_parents=false&per_page=100", token)
+    rulesets = (request("GET", f"{url}/rulesets/{r['id']}", token)[0] for r in page)
+    found = next((r for r in rulesets if contexts(r["rules"])), None)
+    want = wanted_ruleset(found, checks)
+    if not found:
+        return "POST", f"{url}/rulesets", want
+    if comparable(found) == comparable(want):
+        return None
+    return "PUT", f"{url}/rulesets/{found['id']}", want
+
+
 def flat(d, prefix=""):
     for k, v in d.items():
         if isinstance(v, dict):
@@ -93,6 +155,12 @@ def main():
             if path == "repo":
                 want = {k: v for k, v in want.items() if not (repo["private"] and k in PUBLIC_ONLY)}
                 current, method, target, prefix = repo, "PATCH", url, ""
+            elif path == "required_checks":
+                if call := required_checks_call(url, token, want):
+                    what = "create" if call[0] == "POST" else "update"
+                    print(f"{name}: required_checks {what} ruleset → {json.dumps(sorted(want))}")
+                    calls.append(call)
+                continue
             elif isinstance(want, bool):
                 # A toggle answers 204/404 (vulnerability-alerts) or {"enabled": bool}.
                 found, _ = request("GET", f"{url}/{path}", token, missing=True)
