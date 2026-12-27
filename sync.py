@@ -115,16 +115,16 @@ def comparable(ruleset):
 
 
 def required_checks_call(url, token, checks):
-    """Return the call that makes checks required on the default branch, None without drift."""
+    """Return what drifts from checks being required on the default branch, and the call fixing it."""
     page, _ = request("GET", f"{url}/rulesets?includes_parents=false&per_page=100", token)
     rulesets = (request("GET", f"{url}/rulesets/{r['id']}", token)[0] for r in page)
     found = next((r for r in rulesets if contexts(r["rules"])), None)
     want = wanted_ruleset(found, checks)
     if not found:
-        return "POST", f"{url}/rulesets", want
-    if comparable(found) == comparable(want):
-        return None
-    return "PUT", f"{url}/rulesets/{found['id']}", want
+        return {"ruleset": (None, sorted(checks))}, ("POST", f"{url}/rulesets", want)
+    current, wanted = comparable(found), comparable(want)
+    drift = {k: (current.get(k), v) for k, v in wanted.items() if current.get(k) != v}
+    return drift, ("PUT", f"{url}/rulesets/{found['id']}", want)
 
 
 def flat(d, prefix=""):
@@ -156,9 +156,10 @@ def main():
                 want = {k: v for k, v in want.items() if not (repo["private"] and k in PUBLIC_ONLY)}
                 current, method, target, prefix = repo, "PATCH", url, ""
             elif path == "required_checks":
-                if call := required_checks_call(url, token, want):
-                    what = "create" if call[0] == "POST" else "update"
-                    print(f"{name}: required_checks {what} ruleset → {json.dumps(sorted(want))}")
+                drift, call = required_checks_call(url, token, want)
+                for k, (old, new) in drift.items():
+                    print(f"{name}: required_checks.{k} {json.dumps(old)} → {json.dumps(new)}")
+                if drift:
                     calls.append(call)
                 continue
             elif isinstance(want, bool):

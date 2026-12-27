@@ -58,8 +58,9 @@ blocks every merge. So each repository lists its own under `"overrides"`:
 The names are those shown on a pull request, matrix values included (`test (stable, ubuntu-latest)`).
 Only list checks from GitHub Actions that run on every pull request, without `paths` filter.
 
-`sync.py` updates the ruleset that already requires checks, keeping its name and its other rules, or
-creates `main: CI required`. Administrators can always bypass it (`gh pr merge --admin`, or a direct
+`sync.py` takes the first ruleset that already requires checks and keeps its name and its other
+rules, but resets everything else: target (the default branch), enforcement, bypass, required checks.
+Without one, it creates `main: CI required`. Administrators can always bypass it (`gh pr merge --admin`, or a direct
 push). A repository without `required_checks` is not looked at: removing the key does not remove the
 ruleset, delete it on GitHub.
 

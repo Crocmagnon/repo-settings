@@ -1,4 +1,5 @@
-from sync import comparable, contexts, diff, flat, merge, wanted_ruleset
+import sync
+from sync import comparable, contexts, diff, flat, merge, required_checks_call, wanted_ruleset
 
 
 def test_diff():
@@ -54,6 +55,31 @@ def test_comparable():
     assert comparable(wanted_ruleset(None, ["a"])) != comparable(want)
 
 
+def test_required_checks_call():
+    def call(rulesets, checks):
+        def fake(method, url, token):
+            if "?" in url:
+                return [{"id": i} for i in rulesets], None
+            return rulesets[int(url.rsplit("/", 1)[1])], None
+
+        real, sync.request = sync.request, fake
+        try:
+            return required_checks_call("repo", "token", checks)
+        finally:
+            sync.request = real
+
+    other = {"id": 1, "name": "other", "rules": [{"type": "deletion"}]}
+    drift, (method, url, _) = call({1: other}, ["test"])
+    assert (method, url, drift) == ("POST", "repo/rulesets", {"ruleset": (None, ["test"])})
+
+    mine = {**wanted_ruleset(None, ["test"]), "id": 2}
+    assert call({1: other, 2: mine}, ["test"])[0] == {}
+
+    drift, (method, url, _) = call({1: other, 2: {**mine, "bypass_actors": []}}, ["test"])
+    assert (method, url) == ("PUT", "repo/rulesets/2")
+    assert drift == {"bypass_actors": ([], mine["bypass_actors"])}
+
+
 if __name__ == "__main__":
     test_diff()
     test_diff_nested()
@@ -62,4 +88,5 @@ if __name__ == "__main__":
     test_wanted_ruleset_new()
     test_wanted_ruleset_keeps_name_and_other_rules()
     test_comparable()
+    test_required_checks_call()
     print("ok")
