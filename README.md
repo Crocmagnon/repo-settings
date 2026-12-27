@@ -5,10 +5,11 @@ Keeps the settings of every non-archived repository owned by `Crocmagnon` aligne
 
 ## How it works
 
-- **Check drift** runs on each push to `main` and on demand. It runs `sync.py --dry-run`, which
-  prints every difference as `repo: key current → wanted` and fails when there is one.
-- **Apply settings** runs every Monday and on demand (Actions tab → Run workflow), and fixes the
-  drift with `sync.py --yes`. It fails, and GitHub mails it, only when a change cannot be applied.
+- **Apply settings** runs on each push to `main`, every Monday and on demand (Actions tab → Run
+  workflow), and fixes the drift with `sync.py --yes`. It fails, and GitHub mails it, only when a
+  change cannot be applied.
+- **Check drift** runs on demand, on any branch. It runs `sync.py --dry-run`, which prints every
+  difference as `repo: key current → wanted` and fails when there is one.
 
 Both workflows use the `SETTINGS_TOKEN` secret: a fine-grained token on all `Crocmagnon`
 repositories with *Administration: Read and write*. Renew it when it expires.
@@ -27,9 +28,10 @@ Each top-level key of `settings.json` is a path under `/repos/{owner}/{repo}` of
 
 Then:
 
-1. Add the setting to `settings.json`.
-2. Push to `main`. Check drift runs and lists every repository it would change.
-3. Read the plan, then run **Apply settings**.
+1. Add the setting to `settings.json`, on a branch.
+2. Run **Check drift** on that branch, or `sync.py --dry-run` locally, and read the plan: it lists
+   every repository it would change.
+3. Merge into `main`: **Apply settings** runs and applies it.
 
 The `SETTINGS_TOKEN` must carry the permission each endpoint asks for; all current ones need
 *Administration*.
