@@ -32,7 +32,7 @@
     "Crocmagnon/miniflux-download-koreader": {"required_checks": ["release"]},
     "Crocmagnon/nixos-config": {"required_checks": ["build"]},
     "Crocmagnon/reader-hub": {"required_checks": ["nix", "test"]},
-    "Crocmagnon/reader-kobo": {"required_checks": ["cargo-test"]},
+    "Crocmagnon/reader-kobo": {"required_checks": ["cargo-test", "e2e"]},
     "Crocmagnon/reader-xteink": {"required_checks": ["Test Status"]}
   }
 }
