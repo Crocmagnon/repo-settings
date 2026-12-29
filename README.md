@@ -44,6 +44,20 @@ where the features are unavailable), the repository is skipped for it. `"repo"` 
 private repositories cannot use on GitHub Free, which the API ignores without error, go in
 `PUBLIC_ONLY` in `sync.py` (e.g. `allow_auto_merge`).
 
+## Set by hand
+
+GitHub exposes this setting in neither its REST nor its GraphQL API (checked on 2026-12-29), so
+`sync.py` can neither apply it nor report its drift:
+
+- **Auto-close issues with merged linked pull requests**: unticked, in Settings → General → Issues
+  of each repository, new ones included, where pull requests are linked to issues. A pull request is
+  linked to its issue as soon as it is opened, and its merge must not close an issue that still has
+  steps to do.
+
+Once the API has it (followed in
+[terraform-provider-github#2636](https://github.com/integrations/terraform-provider-github/issues/2636)),
+move it to `settings.json`.
+
 ## Dependabot
 
 Not used: Renovate is enabled per repository instead, on purpose. Dependabot alerts are disabled
